@@ -1,0 +1,19 @@
+# Data files (generated at runtime)
+stats.db
+knowledge_base.json
+api_key_cache.json
+
+# Vector database
+chroma_db/
+
+# Environment secrets
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE
+.vscode/
+.idea/

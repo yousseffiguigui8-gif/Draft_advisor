@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Draft Advisor</title>
+    <style>
+        :root {
+            --bg-color: #0F172A;
+            --card-bg: #1E293B;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --accent: #3A8DFF;
+            --accent-glow: rgba(58, 141, 255, 0.4);
+            --border: #334155;
+            --danger: #EF4444;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 300px;
+            background-color: #0B1120;
+            border-right: 1px solid var(--border);
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .sidebar h2 {
+            margin-top: 0;
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .ally-card {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .ally-card img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid var(--accent);
+        }
+
+        .ally-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ally-name {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .ally-role {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(90deg, #60A5FA, #A78BFA);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(96, 165, 250, 0.3);
+        }
+        
+        .subtitle {
+            color: var(--text-muted);
+            margin-bottom: 3rem;
+            font-size: 1.1rem;
+        }
+
+        #advice-container {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .advice-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            opacity: 0;
+            transform: translateY(20px);
+            animation: slideUp 0.4s ease forwards;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .advice-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background-color: var(--danger);
+            box-shadow: 0 0 10px var(--danger);
+        }
+
+        @keyframes slideUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .enemy-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.75rem;
+        }
+        
+        .enemy-name {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--danger);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            flex: 1;
+        }
+
+        .threat-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        .threat-low { background-color: rgba(34, 197, 94, 0.2); color: #4ADE80; border: 1px solid #22C55E; box-shadow: 0 0 10px rgba(34,197,94,0.3); }
+        .threat-medium { background-color: rgba(234, 179, 8, 0.2); color: #FACC15; border: 1px solid #EAB308; box-shadow: 0 0 10px rgba(234,179,8,0.3); }
+        .threat-high { background-color: rgba(249, 115, 22, 0.2); color: #FB923C; border: 1px solid #F97316; box-shadow: 0 0 10px rgba(249,115,22,0.3); }
+        .threat-extreme { background-color: rgba(239, 68, 68, 0.2); color: #F87171; border: 1px solid #EF4444; box-shadow: 0 0 10px rgba(239,68,68,0.3); animation: pulseExtreme 1.5s infinite; }
+
+        @keyframes pulseExtreme {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        
+        .champ-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            border: 2px solid var(--danger);
+        }
+
+        .advice-text {
+            font-size: 1.15rem;
+            line-height: 1.6;
+            color: var(--text-main);
+            font-weight: 400;
+            white-space: pre-line;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 4rem 2rem;
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            border: 1px dashed var(--border);
+        }
+        
+        .status-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background-color: #22C55E;
+            border-radius: 50%;
+            margin-right: 8px;
+            box-shadow: 0 0 10px #22C55E;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+        
+        .suggested-counter {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background-color: rgba(58, 141, 255, 0.1);
+            border-left: 4px solid var(--accent);
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .suggestion-title {
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Search Bar UI */
+        .search-container {
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+        }
+
+        .search-input {
+            flex: 1;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent-glow);
+        }
+
+        .search-btn {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .search-btn:hover {
+            background-color: #2563EB;
+            transform: translateY(-1px);
+        }
+
+        .search-btn:active {
+            transform: translateY(1px);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="layout">
+        <div class="sidebar">
+            <h2>Live Roster</h2>
+            <div id="ally-sidebar">
+                <div style="color: var(--text-muted); font-size: 0.9rem; font-style: italic;">
+                    Waiting for allies to select champions...
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <h1>AI Draft Advisor</h1>
+            <p class="subtitle">Live tactical counter-picks directly from your League Client</p>
+            
+            <div class="status-container">
+                <span class="status-dot"></span> Waiting for enemy champion lock-ins...
+            </div>
+
+            <div class="search-container">
+                <input type="text" id="manual-query-input" class="search-input" placeholder="Manually analyze an enemy champion (e.g. Zed)..." autocomplete="off">
+                <button id="manual-query-btn" class="search-btn">Analyze Enemy</button>
+            </div>
+
+            <div id="advice-container">
+        <div class="empty-state" id="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 1rem; opacity: 0.5;">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <h2>No Advice Yet</h2>
+            <p>Waiting for the draft phase to begin. Enemy picks will appear here instantly.</p>
+        </div>
+        </div>
+    </div>
+
+    <script>
+        const container = document.getElementById('advice-container');
+        const emptyState = document.getElementById('empty-state');
+        const allySidebar = document.getElementById('ally-sidebar');
+
+        // Connect to Server-Sent Events endpoint
+        const evtSource = new EventSource("/api/stream");
+
+        evtSource.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            
+            if (data.type === "ally_update") {
+                // Render Allied Team Roster
+                allySidebar.innerHTML = '';
+                
+                if (!data.allies || data.allies.length === 0) {
+                     allySidebar.innerHTML = `
+                        <div style="color: var(--text-muted); font-size: 0.9rem; font-style: italic;">
+                            Waiting for allies to select champions...
+                        </div>`;
+                     return;
+                }
+                
+                data.allies.forEach(ally => {
+                    const el = document.createElement('div');
+                    el.className = 'ally-card';
+                    el.innerHTML = `
+                        <img src="https://ddragon.leagueoflegends.com/cdn/${data.patch_version}/img/champion/${ally.image_id}.png" alt="${ally.name}" onerror="this.style.display='none'">
+                        <div class="ally-info">
+                            <span class="ally-name">${ally.name}</span>
+                            <span class="ally-role">${ally.role}</span>
+                        </div>
+                    `;
+                    allySidebar.appendChild(el);
+                });
+                return;
+            }
+
+            if (data.type !== "advice") return;
+            
+            // Render Enemy Advice
+            if (emptyState) {
+                emptyState.style.display = 'none';
+            }
+
+            const card = document.createElement('div');
+            card.className = 'advice-card';
+            
+            // Determine Threat Class
+            let threatClass = 'threat-medium';
+            const lvl = (data.threat_level || 'Medium').toLowerCase();
+            if (lvl.includes('low')) threatClass = 'threat-low';
+            else if (lvl.includes('high')) threatClass = 'threat-high';
+            else if (lvl.includes('extreme')) threatClass = 'threat-extreme';
+            
+            let counterHtml = '';
+            if (data.suggested_counter) {
+                counterHtml = `
+                    <div class="suggested-counter">
+                        <div class="suggestion-title">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            Recommended Counter-Pick
+                        </div>
+                        <div style="font-size: 1.05rem; line-height: 1.5;">${data.suggested_counter}</div>
+                    </div>
+                `;
+            }
+
+            card.innerHTML = `
+                <div class="enemy-header">
+                    <img class="champ-icon" src="https://ddragon.leagueoflegends.com/cdn/${data.patch_version}/img/champion/${data.image_id}.png" alt="${data.enemy_name}" onerror="this.style.display='none'">
+                    <span class="enemy-name">${data.enemy_name}</span>
+                    <span class="threat-badge ${threatClass}">${data.threat_level || 'Medium'} Threat</span>
+                </div>
+                <div class="advice-text">${data.advice}</div>
+                ${counterHtml}
+            `;
+            
+            // Play notification sound
+            try {
+                const audio = new Audio('https://actions.google.com/sounds/v1/ui/beep_short.ogg');
+                audio.volume = 0.5;
+                audio.play();
+            } catch (e) {
+                console.log("Audio play blocked by browser policy until user interaction.");
+            }
+            
+            // Prepend so newest is on top
+            container.insertBefore(card, container.firstChild);
+        };
+        
+        evtSource.onerror = function() {
+            console.error("Lost connection to Server-Sent Events.");
+        };
+
+        // Manual Query Logic
+        const queryInput = document.getElementById('manual-query-input');
+        const queryBtn = document.getElementById('manual-query-btn');
+
+        async function triggerManualQuery() {
+            const val = queryInput.value.trim();
+            if(!val) return;
+            
+            queryBtn.textContent = "Analyzing...";
+            queryBtn.disabled = true;
+
+            try {
+                await fetch('/api/manual-query', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({enemy_name: val})
+                });
+            } catch(e) {
+                console.error("Query failed", e);
+            }
+
+            queryInput.value = '';
+            setTimeout(() => {
+                queryBtn.textContent = "Analyze Enemy";
+                queryBtn.disabled = false;
+            }, 1000); // Reset button UI
+        }
+
+        queryBtn.addEventListener('click', triggerManualQuery);
+        queryInput.addEventListener('keypress', (e) => {
+            if(e.key === 'Enter') triggerManualQuery();
+        });
+    </script>
+</body>
+</html>

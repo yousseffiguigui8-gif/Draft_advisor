@@ -1,0 +1,11 @@
+requests
+lcu-driver
+aiohttp
+fastapi
+uvicorn
+jinja2
+python-dotenv
+PyQt5
+chromadb
+sentence-transformers
+torch
